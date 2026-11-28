@@ -80,7 +80,8 @@ async function load(modelId, backendPref) {
     asr = await createPipeline(model, want.device);
     loaded = { model: model.id, device: want.device, pref: backendPref };
   } catch (err) {
-    if (want.device !== 'webgpu') throw err;
+    // Download problems are not GPU problems: report them instead of retrying on WASM.
+    if (want.device !== 'webgpu' || isDownloadError(err)) throw err;
     // WebGPU failed (driver, memory or missing operator): fall back to WASM.
     post({ type: 'status', phase: 'loading', model: model.id, device: 'wasm', reason: `WebGPU failed (${shortError(err)}), using WASM` });
     asr = await createPipeline(model, 'wasm');
@@ -185,6 +186,12 @@ async function transcribe({ pcm, language, task, model, backend }) {
   });
 }
 
+const DOWNLOAD_RE = /fetch|network|Failed to load|NetworkError|Forbidden|Unauthorized|Could not locate|not found|\b40[134]\b|\b5\d\d\b/i;
+
+function isDownloadError(err) {
+  return DOWNLOAD_RE.test(shortError(err));
+}
+
 function shortError(err) {
   return String(err?.message || err || 'unknown error').slice(0, 160);
 }
@@ -203,7 +210,7 @@ self.onmessage = async (e) => {
 
 function friendlyError(err) {
   const m = shortError(err);
-  if (/fetch|network|Failed to load|NetworkError|404|403/i.test(m)) {
+  if (isDownloadError(err)) {
     return `Couldn't download the model (${m}). Check your connection; if a firewall or content filter blocks huggingface.co, model downloads won't work on this network.`;
   }
   if (/memory|allocation|OOM|out of bounds/i.test(m)) {
