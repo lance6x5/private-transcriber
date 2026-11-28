@@ -50,6 +50,21 @@ const ORT_VERSION = (() => {
     return 'dev';
   }
 })();
+/**
+ * Vite also copies ONNX Runtime's default .wasm into assets/ (it follows a
+ * new URL(..., import.meta.url) inside the library). ONNX Runtime is always
+ * pointed at ort/<version>/ instead, so drop that unused 27 MB duplicate.
+ */
+function dropDuplicateOrtWasm() {
+  return {
+    name: 'hushscribe-drop-duplicate-ort-wasm',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      for (const name of Object.keys(bundle)) if (/^assets\/ort-wasm[^/]*\.wasm$/.test(name)) delete bundle[name];
+    },
+  };
+}
+
 function ortAssetsPlugin() {
   return {
     name: 'hushscribe-ort-assets',
@@ -79,6 +94,7 @@ export default defineConfig({
   build: { target: 'es2022' },
   worker: {
     format: 'es',
+    plugins: () => [dropDuplicateOrtWasm()],
     rollupOptions: {
       output: {
         entryFileNames: 'assets/worker-[name]-[hash].js',
@@ -92,6 +108,7 @@ export default defineConfig({
     cspPlugin(),
     faqPlugin(),
     ortAssetsPlugin(),
+    dropDuplicateOrtWasm(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'logo.svg', 'mark.svg', 'apple-touch-icon.png', 'silverlight-mark.svg'],
