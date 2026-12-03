@@ -1,7 +1,7 @@
 {
   "name": "private-transcriber",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Hushscribe - private, on-device audio transcription with open-source Whisper. No uploads.",
   "author": "Silverlight DevTech",
@@ -19,8 +19,13 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0",
-    "vite": "^7.0.0",
-    "vite-plugin-pwa": "^1.0.1",
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^1.3.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^14.0.7"
+    }
   }
 }
