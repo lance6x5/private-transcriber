@@ -47,3 +47,24 @@ export function formatBytes(n) {
   }
   return `${v >= 100 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
 }
+
+/**
+ * Honest time-left estimate for a transcription: the average time per finished
+ * 30-second section times the sections still to go. Null until one is done.
+ */
+export function estimateSecondsLeft(startedAt, done, total, now = Date.now()) {
+  if (!startedAt || !(done > 0) || !(total > done)) return null;
+  const perSection = (now - startedAt) / 1000 / done;
+  return Math.max(0, perSection * (total - done));
+}
+
+/** "About 3 min left", "Less than a minute left" or "". */
+export function formatTimeLeft(sec) {
+  if (sec == null || !Number.isFinite(sec)) return '';
+  if (sec < 60) return 'Less than a minute left';
+  const min = Math.round(sec / 60);
+  if (min < 60) return `About ${min} min left`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `About ${h} h ${m ? `${m} min ` : ''}left`;
+}

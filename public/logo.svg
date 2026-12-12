@@ -1,23 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="Hushscribe">
   <style>
-    .hush { fill: #0f766e; }
-    .scribe { fill: #10292a; }
-    @media (prefers-color-scheme: dark) {
-      .hush { fill: #5eead4; }
-      .scribe { fill: #e3f2f0; }
-    }
+    .word { fill: #2a1c13; font-family: 'Fjalla One', 'Arial Narrow', 'Roboto Condensed', sans-serif; font-size: 40px; letter-spacing: 1px; }
+    @media (prefers-color-scheme: dark) { .word { fill: #f3e7d0; } }
   </style>
-  <defs>
-    <linearGradient id="hs-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14b8a6"/>
-      <stop offset="1" stop-color="#0b4f4a"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#hs-bg)"/>
-  <path d="M19 13h26a7 7 0 0 1 7 7v17a7 7 0 0 1-7 7H29l-9.5 8.5V44H19a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7z" fill="#ffffff"/>
-  <rect x="17.7" y="24.5" width="3" height="8" rx="1.5" fill="#0f766e"/>
-  <rect x="22.7" y="21.5" width="3" height="14" rx="1.5" fill="#f26b55"/>
-  <rect x="27.7" y="25.5" width="3" height="6" rx="1.5" fill="#0f766e"/>
-  <path d="M34.5 23.5h11M34.5 28.5h11M34.5 33.5h7" stroke="#0f766e" stroke-width="2.8" stroke-linecap="round"/>
-  <text x="78" y="43" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5"><tspan class="hush">Hush</tspan><tspan class="scribe" font-weight="600">scribe</tspan></text>
+  <rect width="64" height="64" rx="14" fill="#4a2d1d"/>
+  <g transform="translate(14.4 7.8) scale(1.1)" stroke="#f2a73c" stroke-width="2.3"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="26" rx="8"/><path d="M11.5 9h9M10.5 13h11M10.5 17h11M10.5 21h11M11.5 25h9" stroke-width="1.6"/><path d="M4.5 14v3.5a11.5 11.5 0 0 0 23 0V14"/><path d="M16 29v9M10 41h12"/></g></g>
+  <text x="80" y="46" class="word">Hushscribe</text>
 </svg>

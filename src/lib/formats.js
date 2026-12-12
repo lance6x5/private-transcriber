@@ -34,15 +34,19 @@ export function cueTimes(segments) {
     const next = segs[i + 1];
     if (end <= start) end = start + 1;
     if (next && end > Number(next.start) && Number(next.start) > start) end = Number(next.start);
-    return { start, end, text: clean(s.text) };
+    const speaker = clean(s.speaker);
+    return speaker ? { start, end, text: clean(s.text), speaker } : { start, end, text: clean(s.text) };
   });
 }
 
 /** Plain text. With timestamps: "[1:02] text" per line; without: paragraphs. */
 export function toTxt(t, { timestamps = true } = {}) {
   const segs = usable(t.segments);
-  if (!timestamps) return segs.map((s) => clean(s.text)).join(' ').trim() + '\n';
-  return segs.map((s) => `[${formatTimestamp(s.start)}] ${clean(s.text)}`).join('\n') + '\n';
+  if (!timestamps) {
+    if (!segs.some((s) => clean(s.speaker))) return segs.map((s) => clean(s.text)).join(' ').trim() + '\n';
+    return speakerTurns(segs).map((t) => cue(t.speaker) + t.text).join('\n\n') + '\n';
+  }
+  return segs.map((s) => `[${formatTimestamp(s.start)}] ${cue(s.speaker)}${clean(s.text)}`).join('\n') + '\n';
 }
 
 /** Markdown with a small metadata block and timestamped lines. */
@@ -56,7 +60,10 @@ export function toMarkdown(t) {
   if (meta.length) lines.push(...meta, '');
   if (t.summary && clean(t.summary)) lines.push('## Summary', '', String(t.summary).trim(), '');
   lines.push('## Transcript', '');
-  for (const s of usable(t.segments)) lines.push(`**[${formatTimestamp(s.start)}]** ${escapeMd(clean(s.text))}  `);
+  for (const s of usable(t.segments)) {
+    const who = clean(s.speaker) ? `**${clean(s.speaker).replace(/[*_\\]/g, (m) => '\\' + m)}:** ` : '';
+    lines.push(`**[${formatTimestamp(s.start)}]** ${who}${escapeMd(clean(s.text))}  `);
+  }
   return lines.join('\n').replace(/ {2}$/, '') + '\n';
 }
 
@@ -67,15 +74,33 @@ function escapeMd(text) {
 
 export function toSrt(segments) {
   return cueTimes(segments)
-    .map((c, i) => `${i + 1}\n${formatTimestamp(c.start, 'srt')} --> ${formatTimestamp(c.end, 'srt')}\n${c.text}\n`)
+    .map((c, i) => `${i + 1}\n${formatTimestamp(c.start, 'srt')} --> ${formatTimestamp(c.end, 'srt')}\n${cue(c.speaker)}${c.text}\n`)
     .join('\n');
 }
 
 export function toVtt(segments) {
   const body = cueTimes(segments)
-    .map((c) => `${formatTimestamp(c.start, 'vtt')} --> ${formatTimestamp(c.end, 'vtt')}\n${c.text.replace(/-->/g, '->')}\n`)
+    .map((c) => `${formatTimestamp(c.start, 'vtt')} --> ${formatTimestamp(c.end, 'vtt')}\n${c.speaker ? `<v ${c.speaker.replace(/[<>&]/g, '')}>` : ''}${c.text.replace(/-->/g, '->')}\n`)
     .join('\n');
   return `WEBVTT\n\n${body}`;
+}
+
+/** "Name: " prefix for a speaker cue, or "" without one. */
+function cue(speaker) {
+  const name = clean(speaker);
+  return name ? `${name}: ` : '';
+}
+
+/** Consecutive segments by the same speaker merged into one turn. */
+export function speakerTurns(segments) {
+  const turns = [];
+  for (const s of usable(segments)) {
+    const speaker = clean(s.speaker);
+    const last = turns[turns.length - 1];
+    if (last && last.speaker === speaker) last.text += ' ' + clean(s.text);
+    else turns.push({ speaker, start: Number(s.start) || 0, text: clean(s.text) });
+  }
+  return turns;
 }
 
 /** Plain transcript text used for summaries (no timestamps). */

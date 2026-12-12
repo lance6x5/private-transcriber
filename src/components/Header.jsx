@@ -1,4 +1,5 @@
 import { href } from '../lib/router.js';
+import { OnAirLamp, RibbonMic } from './Studio.jsx';
 
 const NAV = [
   ['home', 'Transcribe'],
@@ -7,15 +8,16 @@ const NAV = [
   ['about', 'About & models'],
 ];
 
-export default function Header({ route }) {
+export default function Header({ route, onAir, onAirReason }) {
   const current = route.name === 'transcript' ? 'library' : route.name;
   return (
     <header className="app-header">
       <div className="header-inner">
         <a className="brand" href={href('home')} aria-label="Hushscribe home">
-          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Hushscribe" width="168" height="36" />
+          <RibbonMic size={34} />
+          <span className="wordmark">Hushscribe</span>
         </a>
-        <nav aria-label="Main">
+        <nav aria-label="Main" className="main-nav">
           <ul className="nav">
             {NAV.map(([name, label]) => (
               <li key={name}>
@@ -26,6 +28,7 @@ export default function Header({ route }) {
             ))}
           </ul>
         </nav>
+        <OnAirLamp lit={onAir} reason={onAirReason} />
       </div>
     </header>
   );

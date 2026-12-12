@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+- A new look: Hushscribe is now a 1950s broadcast studio. Bakelite-brown and cream console panels, a ribbon-microphone emblem, Fjalla One for headings and labels and Cabin for everything you read and type (both served by the app itself, so nothing loads from the internet). The light theme is the cream studio console; the dark theme is the studio after hours, deep brown with the lamps glowing. New app icon and sharing image to match.
+- A red ON AIR lamp in the header lights while you record or transcribe.
+- Your audio is drawn as a waveform on a strip of magnetic tape running between two reels. The reels turn and the played part of the tape lights up as Whisper works through it; while recording, the live sound is written onto the tape (this replaces the level meter).
+- The start page now asks for the model and language first, beside the tape deck, because transcription starts as soon as you add audio. Opening a file and recording are both one click away instead of behind tabs.
+- Transcripts are laid out as a radio script: timecodes in the margin, a speaker column, and the text. The tape strip above shows the recording's waveform; click it or use the arrow keys on it to move through the audio.
+- Progress speaks plainly: "3 of 12 sections · 25% · About 2 min left", "Graphics card (WebGPU)" or "Processor (WASM)", and the script so far with its timecodes.
+- The library reads like a program log, with dates in the margin, the speakers of each transcript, a match count while you search and a Clear search button. An empty library explains what will appear there and offers Transcribe something or Import a backup.
+- Clearer messages when the microphone is blocked or missing, and when a transcript can't be found.
+
+### Added
+- Speaker cues: type a name beside any line (names you've used are suggested). The Speakers list counts each speaker's lines and renames a speaker everywhere at once. Names appear in TXT, Markdown, SRT and WebVTT exports (WebVTT uses voice tags).
+- Transcription keys that work while you type: Alt+K play or pause, Alt+J back 5 seconds, Alt+L forward 5 seconds.
+- Copy text: copies the whole transcript with timecodes and speakers.
+- The waveform is saved with new transcripts (a few hundred numbers, never the audio), so the tape strip shows it later even when the audio isn't kept. Older transcripts open as before.
+
+### Tooling
+- Tests for the waveform peaks, speaker cues and their exports, and the time-left estimate. The PNG icons are now rendered from the SVG mark; the old PowerShell icon script, which drew the previous logo, was removed.
+
 ## [1.0.1] - 2026-12-02
 
 ### Security
@@ -34,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps"); LICENSE.md (PolyForm Noncommercial 1.0.0); README License and Trademarks sections; THIRD-PARTY-NOTICES.md.
 - Unit tests for chunking/stitching, resampling, language mapping, progress, cache grouping, exports, find and replace, summary prompt and request preview, backups, settings, routing, CSP, FAQ JSON-LD, feedback URLs and the provider suite.
 
-[Unreleased]: https://github.com/lance6x5/private-transcriber/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lance6x5/private-transcriber/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/lance6x5/private-transcriber/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/lance6x5/private-transcriber/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/private-transcriber/releases/tag/v1.0.0

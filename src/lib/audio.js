@@ -121,3 +121,28 @@ export function formatClock(sec) {
   const mm = h ? String(m).padStart(2, '0') : String(m);
   return `${h ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
+
+/**
+ * Waveform overview for the tape strip: `buckets` peak values (0–100) from
+ * 16 kHz mono PCM. Peaks are scaled to the loudest bucket and square-rooted so
+ * quiet speech still shows. Small enough to keep with a saved transcript.
+ */
+export function computePeaks(pcm, buckets = 240) {
+  const n = Math.max(1, Math.floor(buckets));
+  if (!pcm || !pcm.length) return [];
+  const size = pcm.length / n;
+  const raw = new Array(n).fill(0);
+  for (let b = 0; b < n; b++) {
+    const from = Math.floor(b * size);
+    const to = Math.min(pcm.length, Math.max(from + 1, Math.floor((b + 1) * size)));
+    let max = 0;
+    for (let i = from; i < to; i++) {
+      const v = Math.abs(pcm[i]);
+      if (v > max) max = v;
+    }
+    raw[b] = max;
+  }
+  const top = Math.max(...raw);
+  if (!top) return raw.map(() => 0);
+  return raw.map((v) => Math.round(Math.sqrt(v / top) * 100));
+}

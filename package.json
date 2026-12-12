@@ -1,7 +1,7 @@
 {
   "name": "private-transcriber",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "description": "Hushscribe - private, on-device audio transcription with open-source Whisper. No uploads.",
   "author": "Silverlight DevTech",

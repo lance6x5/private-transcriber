@@ -117,8 +117,8 @@ export default defineConfig({
         name: 'Hushscribe – Private Transcriber',
         short_name: 'Hushscribe',
         description: 'Transcribe audio to text on your device with open-source Whisper. No uploads, works offline.',
-        theme_color: '#0f766e',
-        background_color: '#f4faf9',
+        theme_color: '#4a2d1d',
+        background_color: '#ebe0c8',
         display: 'standalone',
         start_url: BASE,
         scope: BASE,
@@ -131,8 +131,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell incl. the transcription worker bundle (large: it contains Transformers.js).
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // App shell incl. the self-hosted fonts and the transcription worker bundle (large: it contains Transformers.js).
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         globIgnores: ['**/og-image.png', 'ort/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',

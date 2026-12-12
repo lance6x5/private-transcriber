@@ -1,0 +1,29 @@
+/* Self-hosted fonts (SIL Open Font License 1.1, see THIRD-PARTY-NOTICES.md). Latin subset only. */
+@font-face {
+  font-family: 'Fjalla One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/fjalla-one-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cabin';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/cabin-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cabin';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/cabin-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cabin';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/cabin-latin-700-normal.woff2') format('woff2');
+}

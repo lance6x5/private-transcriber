@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Recorder from './Recorder.jsx';
 import TranscribeOptions from './TranscribeOptions.jsx';
 import JobProgress from './JobProgress.jsx';
+import { TapeStrip } from './Studio.jsx';
 import { ACCEPT } from '../lib/audio.js';
 import { FAQ } from '../lib/faq.js';
 import { defaultTitle } from '../lib/transcripts.js';
@@ -10,21 +11,34 @@ import { listCachedModels } from '../lib/modelCache.js';
 export function PrivacyBadge() {
   return (
     <p className="privacy-badge">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-        <path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4z" />
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" focusable="false">
+        <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M12 3 5 6v5c0 4.4 3 8.4 7 9.6 4-1.2 7-5.2 7-9.6V6z" />
+        <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="m8.8 12 2.2 2.2 4.2-4.4" />
       </svg>
       Transcribed on your device. Your audio is never uploaded.
     </p>
   );
 }
 
-export default function HomePage({ settings, onSettingsChange, transcriber, titleRef }) {
+function FileIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="M5 2.5h6.5L15 6v11.5H5z M11.5 2.5V6H15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M8 12.5v-3l4-1v3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="7.2" cy="12.8" r="1.1" fill="currentColor" />
+      <circle cx="11.2" cy="11.8" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export default function HomePage({ settings, onSettingsChange, transcriber, titleRef, onRecordingChange }) {
   const { job, start, stop, abort } = transcriber;
-  const [tab, setTab] = useState('upload');
   const [dragging, setDragging] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [cached, setCached] = useState(null);
   const fileRef = useRef(null);
   const busy = ['decoding', 'loading', 'transcribing', 'preloading'].includes(job.status);
+  const showJob = ['decoding', 'loading', 'transcribing', 'error'].includes(job.status);
 
   useEffect(() => {
     listCachedModels()
@@ -33,8 +47,12 @@ export default function HomePage({ settings, onSettingsChange, transcriber, titl
   }, [job.status]);
 
   const pickFile = (file) => {
-    if (!file || busy) return;
+    if (!file || busy || recording) return;
     start(file, { title: defaultTitle('file', new Date(), file.name), kind: 'file' });
+  };
+  const onLive = (live) => {
+    setRecording(live);
+    onRecordingChange?.(live);
   };
 
   return (
@@ -50,58 +68,54 @@ export default function HomePage({ settings, onSettingsChange, transcriber, titl
         <PrivacyBadge />
       </section>
 
-      <section className="panel" aria-labelledby="input-h">
-        <h2 id="input-h">1. Add audio</h2>
-        <div className="tabs" role="tablist" aria-label="Audio source">
-          {[
-            ['upload', 'Upload a file'],
-            ['record', 'Record'],
-          ].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`panel-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              className={`tab${tab === id ? ' active' : ''}`}
-              onClick={() => setTab(id)}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                  const next = tab === 'upload' ? 'record' : 'upload';
-                  setTab(next);
-                  document.getElementById(`tab-${next}`)?.focus();
-                }
-              }}
-            >
-              {label}
-            </button>
-          ))}
+      <section className="console" aria-label="Transcriber">
+        <div className="module setup">
+          <h2 className="plate">Model and language</h2>
+          <TranscribeOptions settings={settings} onChange={onSettingsChange} disabled={busy || recording} cachedRepos={cached} />
         </div>
-        {tab === 'upload' ? (
-          <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload">
-            <div
-              className={`dropzone${dragging ? ' dragging' : ''}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                pickFile(e.dataTransfer.files?.[0]);
-              }}
-            >
-              <p>
-                <strong>Drop an audio or video file here</strong>
-                <br />
-                <span className="small muted">MP3, M4A, WAV, WebM, MP4 and more. Decoded locally with the Web Audio API.</span>
-              </p>
-              <button type="button" className="btn primary" onClick={() => fileRef.current?.click()} disabled={busy}>
-                Choose a file
-              </button>
+
+        <div
+          className={`module deck${dragging ? ' dragging' : ''}`}
+          onDragOver={(e) => {
+            if (busy || recording) return;
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            pickFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <h2 className="plate">Add audio</h2>
+          {showJob ? (
+            <JobProgress job={job} settings={settings} onStop={stop} onAbort={abort} />
+          ) : (
+            <>
+              {!recording && (
+                <>
+                  <TapeStrip empty={dragging ? 'Let go to load this file' : 'Drop an audio or video file here'} label="Recording" />
+                  <p className="deck-hint">
+                    <strong>Open a file or record from your microphone.</strong>{' '}
+                    <span className="muted">MP3, M4A, WAV, WebM, MP4 and more, decoded on this device. Transcription starts straight away with the model and language you chose.</span>
+                  </p>
+                </>
+              )}
+              <div className={recording ? '' : 'actions start deck-actions'}>
+                {!recording && (
+                  <button type="button" className="btn primary" onClick={() => fileRef.current?.click()} disabled={busy}>
+                    <FileIcon /> Choose a file
+                  </button>
+                )}
+                <Recorder
+                  disabled={busy}
+                  onLiveChange={onLive}
+                  onComplete={(blob) => start(blob, { title: defaultTitle('recording'), kind: 'recording' })}
+                />
+              </div>
               <input
                 ref={fileRef}
                 type="file"
@@ -114,55 +128,47 @@ export default function HomePage({ settings, onSettingsChange, transcriber, titl
                   e.target.value = '';
                 }}
               />
-            </div>
-          </div>
-        ) : (
-          <div id="panel-record" role="tabpanel" aria-labelledby="tab-record">
-            <Recorder disabled={busy} onComplete={(blob) => start(blob, { title: defaultTitle('recording'), kind: 'recording' })} />
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </section>
 
-      <section className="panel" aria-labelledby="opts-h">
-        <h2 id="opts-h">2. Options</h2>
-        <TranscribeOptions settings={settings} onChange={onSettingsChange} disabled={busy} cachedRepos={cached} />
-      </section>
+      <div className="notes">
+        <section className="landing how" aria-labelledby="how-h">
+          <h2 id="how-h">How it works</h2>
+          <ol className="steps">
+            <li>
+              <strong>Pick a model.</strong> The first time, your browser downloads the Whisper weights from Hugging Face (about 40–250 MB)
+              and keeps them in its cache.
+            </li>
+            <li>
+              <strong>Add audio.</strong> Record from your microphone or open a file. It is decoded and resampled to 16 kHz mono on your device.
+            </li>
+            <li>
+              <strong>Transcribe.</strong> Whisper runs in a background worker using your graphics card (WebGPU) when available, or WebAssembly. Long
+              recordings are split into overlapping 30-second sections and stitched back together.
+            </li>
+            <li>
+              <strong>Edit and export.</strong> Click a timecode to hear that line, fix words, name the speakers, find and replace, then export TXT,
+              Markdown, SRT or VTT.
+            </li>
+          </ol>
+          <p className="small muted">
+            Want to check? Open your browser’s DevTools → Network while transcribing: you’ll see model files coming in, never your audio going out.
+            Or turn off Wi-Fi after the model has downloaded. It still works.
+          </p>
+        </section>
 
-      <JobProgress job={job} settings={settings} onStop={stop} onAbort={abort} />
-
-      <section className="landing" aria-labelledby="how-h">
-        <h2 id="how-h">How it works</h2>
-        <ol className="steps">
-          <li>
-            <strong>Pick a model.</strong> The first time, your browser downloads the Whisper weights from Hugging Face (about 40–250 MB)
-            and keeps them in its cache.
-          </li>
-          <li>
-            <strong>Add audio.</strong> Record from your microphone or open a file. It is decoded and resampled to 16 kHz mono on your device.
-          </li>
-          <li>
-            <strong>Transcribe.</strong> Whisper runs in a background worker using WebGPU when available, or WebAssembly. Long recordings are split
-            into overlapping 30-second windows and stitched back together.
-          </li>
-          <li>
-            <strong>Edit and export.</strong> Click timestamps to jump in the audio, fix words, find and replace, then export TXT, Markdown, SRT or VTT.
-          </li>
-        </ol>
-        <p className="small muted">
-          Want to check? Open your browser’s DevTools → Network while transcribing: you’ll see model files coming in, never your audio going out.
-          Or turn off Wi-Fi after the model has downloaded. It still works.
-        </p>
-      </section>
-
-      <section className="landing faq" aria-labelledby="faq-h">
-        <h2 id="faq-h">Frequently asked questions</h2>
-        {FAQ.map((f) => (
-          <details key={f.q}>
-            <summary>{f.q}</summary>
-            <p>{f.a}</p>
-          </details>
-        ))}
-      </section>
+        <section className="landing faq" aria-labelledby="faq-h">
+          <h2 id="faq-h">Frequently asked questions</h2>
+          {FAQ.map((f) => (
+            <details key={f.q}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </section>
+      </div>
     </>
   );
 }

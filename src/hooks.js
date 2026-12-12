@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TranscriberClient } from './lib/worker-client.js';
-import { decodeToPcm } from './lib/audio.js';
+import { computePeaks, decodeToPcm } from './lib/audio.js';
 import { maxDurationSec } from './lib/chunking.js';
 import { formatClock } from './lib/audio.js';
 import { requestPersistentStorage } from './lib/modelCache.js';
@@ -16,7 +16,8 @@ const IDLE = {
   language: null,
   warning: '',
   error: '',
-  source: null, // { title, kind, blob, duration }
+  source: null, // { title, kind, blob, duration, peaks }
+  startedAt: 0, // when the first 30-second section started (for the time-left estimate)
 };
 
 /**
@@ -52,7 +53,7 @@ export function useTranscriber(settings, onFinished) {
         setJob((j) => ({ ...j, download: { percent: msg.percent, loaded: msg.loaded, total: msg.total } }));
         break;
       case 'plan':
-        setJob((j) => ({ ...j, chunk: { index: 0, total: msg.total } }));
+        setJob((j) => ({ ...j, chunk: { index: 0, total: msg.total }, startedAt: Date.now() }));
         break;
       case 'language':
         setJob((j) => ({ ...j, language: msg.code }));
@@ -111,7 +112,8 @@ export function useTranscriber(settings, onFinished) {
         }));
         return;
       }
-      sourceRef.current = { ...sourceRef.current, duration: decoded.duration };
+      // Peaks are taken before the PCM buffer is handed to the worker.
+      sourceRef.current = { ...sourceRef.current, duration: decoded.duration, peaks: computePeaks(decoded.pcm, 240) };
       setJob((j) => ({ ...j, status: 'loading', source: sourceRef.current }));
       requestPersistentStorage();
       client().post(

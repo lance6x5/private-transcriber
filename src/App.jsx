@@ -22,6 +22,7 @@ export default function App() {
   if (!keyStoreRef.current) keyStoreRef.current = createKeyStore();
   const [, setKeyVersion] = useState(0);
   const [toast, notify] = useToast();
+  const [recording, setRecording] = useState(false);
   const titleRef = useRef(null);
   const firstRender = useRef(true);
 
@@ -54,6 +55,7 @@ export default function App() {
         device: r.device,
         source: src.kind,
         segments: r.segments,
+        peaks: src.peaks,
       });
       if (s.saveAudio && src.blob) {
         rec.audio = src.blob;
@@ -98,11 +100,15 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', onBefore);
   }, [transcriber.job.status]);
 
+  const working = ['decoding', 'loading', 'transcribing'].includes(transcriber.job.status);
+  const onAir = recording || working;
+  const onAirReason = recording ? 'recording' : 'transcribing';
+
   const common = { titleRef, notify };
   let page;
   switch (route.name) {
     case 'home':
-      page = <HomePage {...common} settings={settings} onSettingsChange={updateSettings} transcriber={transcriber} />;
+      page = <HomePage {...common} settings={settings} onSettingsChange={updateSettings} transcriber={transcriber} onRecordingChange={setRecording} />;
       break;
     case 'transcript':
       page = <TranscriptPage {...common} key={route.id} id={route.id} settings={settings} onSettingsChange={updateSettings} keyStore={keyStoreRef.current} />;
@@ -147,7 +153,7 @@ export default function App() {
       <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>
         Skip to content
       </button>
-      <Header route={route} />
+      <Header route={route} onAir={onAir} onAirReason={onAirReason} />
       <main id="main" tabIndex={-1}>
         {page}
       </main>

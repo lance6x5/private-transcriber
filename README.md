@@ -14,15 +14,16 @@ Hushscribe (repo: `private-transcriber`) is a free, private transcriber. It turn
 
 ## Features
 
-- **Record or upload.** Record from the microphone (MediaRecorder) with a live timer and level meter, or open MP3, M4A, WAV, WebM, MP4 and other files your browser can decode. Audio is decoded with the Web Audio API and resampled to 16 kHz mono on your device.
+- **A broadcast-studio console.** Set the model and language first, then load audio onto the tape deck: the recording is drawn as a waveform on a strip of magnetic tape between two reels, the reels turn while Whisper works, and a red ON AIR lamp in the header lights while you record or transcribe. Light theme: the cream studio console; dark theme: the studio after hours.
+- **Record or upload.** Record from the microphone (MediaRecorder) with a live timer and a rolling waveform on the tape, or open MP3, M4A, WAV, WebM, MP4 and other files your browser can decode. Audio is decoded with the Web Audio API and resampled to 16 kHz mono on your device.
 - **Pick a model size.** Tiny (fastest, ≈40 MB), Base (default, ≈80 MB) or Small (most accurate, ≈250 MB). Sizes are shown before you download; WebGPU uses a higher-precision encoder, so its downloads are larger (shown too).
 - **WebGPU or WASM.** WebGPU is used automatically when the browser has a usable GPU adapter, with a WebAssembly fallback (also used if WebGPU fails to load the model). The active backend is shown while transcribing and on each transcript. You can force WASM in Settings.
 - **Runs in a Web Worker**, so the page stays responsive.
 - **Downloads once.** Model files are cached by Transformers.js in the Cache API, with a download progress bar. Settings lists the downloaded models and their size, with **Remove** per model and **Clear downloaded models**.
 - **Languages.** Auto-detect (the app asks Whisper's decoder for the most likely language token on the first voiced 30 seconds) or pick one of 99 languages; optional **translate to English**.
-- **Long recordings.** Audio is split into 30-second windows overlapping by 5 seconds. Each window is transcribed with timestamps, and segments are stitched by giving each overlap's first half to the earlier window and the second half to the later one (by segment midpoint), with duplicate removal at the seams. Silent windows are skipped (Whisper tends to invent text for silence). Progress is shown per chunk, with the transcript so far, and **Stop** keeps what's done.
-- **Transcript editor.** Clickable timestamps that seek the audio player (the current line is highlighted while playing), editable text, find and replace (match case, whole words; plain text, not regex), auto-save.
-- **Export** TXT, Markdown, SRT and WebVTT.
+- **Long recordings.** Audio is split into 30-second windows overlapping by 5 seconds. Each window is transcribed with timestamps, and segments are stitched by giving each overlap's first half to the earlier window and the second half to the later one (by segment midpoint), with duplicate removal at the seams. Silent windows are skipped (Whisper tends to invent text for silence). Progress is shown per 30-second section with an estimate of the time left and the script so far, and **Stop** keeps what's done.
+- **Transcript editor, laid out as a radio script.** Timecodes in the margin that play the audio from that line (the current line is highlighted while playing), a speaker cue column with name suggestions and a Speakers list to rename a speaker everywhere, editable text, find and replace (match case, whole words; plain text, not regex), auto-save. The tape strip above the script shows the recording's waveform and can be clicked or arrow-keyed to seek. Keyboard: **Alt+K** play/pause, **Alt+J** back 5 s, **Alt+L** forward 5 s, even while typing.
+- **Export** TXT, Markdown, SRT and WebVTT (speaker names included; WebVTT uses voice tags), or **Copy text** with timecodes.
 - **Library.** Transcripts are saved locally in IndexedDB, searchable. Keeping the audio is **off by default** to save space (turn on "Keep audio with saved transcripts" in Settings). Audio from the current session can still be played.
 - **Summarize (optional, bring your own key).** Sends **only the transcript text** (never audio) to your chosen provider and returns a summary, key decisions and action items. You review the **exact request** (URL, headers with the key masked, JSON body) before the Send button unlocks, and there is a Stop button while it streams. The summary is saved with the transcript.
 - **Your data.** JSON export / import (merge; audio is never included) and **Reset all data** with a typed confirmation.
@@ -109,7 +110,7 @@ npm run build    # production build into dist/ (+ post-build checks in scripts/c
 npm run preview  # serve the production build
 ```
 
-`scripts/make-images.ps1` (Windows PowerShell) regenerates the PNG icons and the Open Graph image.
+The PNG icons are screenshots of `public/mark.svg` (192 and 512 px) and `public/icon-maskable.svg` (512 px maskable, 180 px Apple touch icon) taken in a headless browser; regenerate them the same way if the mark changes.
 
 ## Deployment (GitHub Pages)
 
@@ -137,7 +138,8 @@ src/
                 SummarizePanel, LibraryPage, SettingsPage, AboutPage, Header, Footer, ...
   install.js    "Install app" button
 tests/          Vitest unit tests
-scripts/        check-dist.mjs (post-build checks), make-images.ps1
+scripts/        check-dist.mjs (post-build checks)
+src/fonts/      Fjalla One and Cabin (self-hosted woff2, see THIRD-PARTY-NOTICES.md)
 ```
 
 ## License

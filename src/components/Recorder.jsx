@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatClock, levelFromBytes, pickRecorderMime } from '../lib/audio.js';
+import { TapeStrip } from './Studio.jsx';
+
+const HISTORY = 90; // level samples shown on the tape while recording
+const SAMPLE_MS = 80;
 
 /**
- * Microphone recorder (MediaRecorder) with a live timer and level meter.
+ * Microphone recorder (MediaRecorder). While recording, the live level is
+ * written onto the tape strip as a rolling waveform, with a timer.
  * The recording stays in memory and is handed to `onComplete(blob)`.
+ * Idle, it renders only the Record button (the deck shows the rest).
  */
-export default function Recorder({ onComplete, disabled }) {
+export default function Recorder({ onComplete, disabled, onLiveChange }) {
   const [state, setState] = useState('idle'); // idle | requesting | recording
   const [elapsed, setElapsed] = useState(0);
-  const [level, setLevel] = useState(0);
+  const [levels, setLevels] = useState([]);
   const [error, setError] = useState('');
   const refs = useRef({});
+  const liveRef = useRef(onLiveChange);
+  liveRef.current = onLiveChange;
 
   const cleanup = () => {
     const r = refs.current;
@@ -19,14 +27,23 @@ export default function Recorder({ onComplete, disabled }) {
     r.stream?.getTracks().forEach((t) => t.stop());
     r.ctx?.close?.().catch(() => {});
     refs.current = {};
-    setLevel(0);
+    setLevels([]);
   };
-  useEffect(() => cleanup, []);
+  useEffect(
+    () => () => {
+      cleanup();
+      liveRef.current?.(false);
+    },
+    []
+  );
+  useEffect(() => {
+    liveRef.current?.(state === 'recording');
+  }, [state]);
 
   const startRec = async () => {
     setError('');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('Recording is not supported in this browser. You can still upload an audio file.');
+      setError('Recording is not supported in this browser. You can still open an audio file.');
       return;
     }
     setState('requesting');
@@ -43,7 +60,6 @@ export default function Recorder({ onComplete, disabled }) {
         setState('idle');
         if (!discard && chunks.length) onComplete(new Blob(chunks, { type }));
       };
-      // Level meter
       const AC = window.AudioContext || window.webkitAudioContext;
       let analyser = null;
       let ctx = null;
@@ -54,10 +70,18 @@ export default function Recorder({ onComplete, disabled }) {
         ctx.createMediaStreamSource(stream).connect(analyser);
       }
       const bytes = analyser ? new Uint8Array(analyser.fftSize) : null;
-      const tick = () => {
+      let last = 0;
+      let peak = 0;
+      const tick = (t) => {
         if (analyser) {
           analyser.getByteTimeDomainData(bytes);
-          setLevel(levelFromBytes(bytes));
+          peak = Math.max(peak, levelFromBytes(bytes));
+          if (t - last >= SAMPLE_MS) {
+            const v = Math.round(peak * 100);
+            setLevels((l) => (l.length >= HISTORY ? [...l.slice(1), v] : [...l, v]));
+            peak = 0;
+            last = t;
+          }
         }
         refs.current.raf = requestAnimationFrame(tick);
       };
@@ -65,16 +89,16 @@ export default function Recorder({ onComplete, disabled }) {
       refs.current = { stream, rec, ctx, discard: false, timer: setInterval(() => setElapsed((Date.now() - t0) / 1000), 250) };
       setElapsed(0);
       rec.start(1000);
-      tick();
+      refs.current.raf = requestAnimationFrame(tick);
       setState('recording');
     } catch (err) {
       cleanup();
       setState('idle');
       setError(
         err?.name === 'NotAllowedError'
-          ? 'Microphone access was blocked. Allow it in your browser’s site settings, or upload a file instead.'
+          ? 'Microphone access was blocked. Allow it in your browser’s site settings, or open a file instead.'
           : err?.name === 'NotFoundError'
-            ? 'No microphone was found.'
+            ? 'No microphone was found. Plug one in, or open a file instead.'
             : `Could not start recording: ${err?.message || err}`
       );
     }
@@ -90,40 +114,49 @@ export default function Recorder({ onComplete, disabled }) {
     }
   };
 
-  const pct = Math.round(level * 100);
+  const current = levels[levels.length - 1] || 0;
+  if (state === 'recording') {
+    return (
+      <div className="recorder live">
+        <div role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={current}>
+          <TapeStrip peaks={levels} spinning label="Recording" className="recording" />
+        </div>
+        <div className="deck-status">
+          <span className="rec-light" aria-hidden="true" />
+          <span className="rec-time" aria-label={`Recording time ${formatClock(elapsed)}`}>
+            {formatClock(elapsed)}
+          </span>
+          <span className="small muted">Recording. It stays in this tab’s memory until you transcribe it.</span>
+        </div>
+        <div className="actions start">
+          <button type="button" className="btn primary" onClick={() => stopRec(false)}>
+            <StopIcon /> Stop and transcribe
+          </button>
+          <button type="button" className="btn" onClick={() => stopRec(true)}>
+            Discard
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="recorder">
-      {state === 'recording' ? (
-        <>
-          <div className="rec-live" role="group" aria-label="Recording">
-            <span className="rec-dot" aria-hidden="true" />
-            <span className="rec-time" aria-live="off">
-              {formatClock(elapsed)}
-            </span>
-            <div className="meter" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-              <div className="meter-fill" style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-          <div className="actions start">
-            <button type="button" className="btn primary" onClick={() => stopRec(false)}>
-              Stop and transcribe
-            </button>
-            <button type="button" className="btn" onClick={() => stopRec(true)}>
-              Discard
-            </button>
-          </div>
-          <p className="small muted">Recording stays in this tab’s memory until you transcribe it.</p>
-        </>
-      ) : (
-        <button type="button" className="btn record" onClick={startRec} disabled={disabled || state === 'requesting'}>
-          <span className="rec-dot static" aria-hidden="true" /> {state === 'requesting' ? 'Waiting for microphone…' : 'Start recording'}
-        </button>
-      )}
+    <>
+      <button type="button" className="btn record" onClick={startRec} disabled={disabled || state === 'requesting'}>
+        <span className="rec-light" aria-hidden="true" /> {state === 'requesting' ? 'Waiting for the microphone…' : 'Record'}
+      </button>
       {error && (
-        <p className="error" role="alert">
+        <p className="error deck-error" role="alert">
           {error}
         </p>
       )}
-    </div>
+    </>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+      <rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor" />
+    </svg>
   );
 }

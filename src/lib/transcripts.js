@@ -8,6 +8,8 @@ export const BACKUP_FORMAT = 'hushscribe.transcripts';
 export const SCHEMA_VERSION = 1;
 const MAX_TEXT = 20000; // per segment
 const MAX_SEGMENTS = 50000;
+const MAX_SPEAKER = 60;
+const MAX_PEAKS = 400;
 
 export function newId() {
   if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
@@ -25,6 +27,37 @@ export function defaultTitle(kind, date = new Date(), fileName = '') {
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const str = (v, max = 500) => (typeof v === 'string' ? v.slice(0, max) : '');
 
+/** A speaker cue: a short single-line name ("" when absent). */
+export function cleanSpeaker(v) {
+  return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX_SPEAKER) : '';
+}
+
+/** Speaker names used in a transcript, most frequent first (ties: first appearance). */
+export function listSpeakers(segments) {
+  const counts = new Map();
+  for (const s of segments || []) {
+    const name = cleanSpeaker(s?.speaker);
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+/** Rename one speaker everywhere (an empty name clears the cue). */
+export function renameSpeaker(segments, from, to) {
+  const name = cleanSpeaker(to);
+  return (segments || []).map((s) => {
+    if (cleanSpeaker(s.speaker) !== from) return s;
+    const { speaker, ...rest } = s;
+    return name ? { ...rest, speaker: name } : rest;
+  });
+}
+
+/** Waveform peaks kept with a transcript (see computePeaks in audio.js). */
+export function cleanPeaks(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, MAX_PEAKS).map((v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0))));
+}
+
 /** Sanitise segments from any source (worker output, edits, imports). */
 export function cleanSegments(list) {
   if (!Array.isArray(list)) return [];
@@ -32,7 +65,10 @@ export function cleanSegments(list) {
     if (!s || typeof s !== 'object') return [];
     const start = Math.max(0, num(s.start));
     const end = Math.max(start, num(s.end, start));
-    return [{ id: num(s.id, i + 1), start, end, text: str(s.text, MAX_TEXT) }];
+    const seg = { id: num(s.id, i + 1), start, end, text: str(s.text, MAX_TEXT) };
+    const speaker = cleanSpeaker(s.speaker);
+    if (speaker) seg.speaker = speaker;
+    return [seg];
   });
 }
 
@@ -53,6 +89,7 @@ export function cleanTranscript(t) {
     device: t.device === 'webgpu' ? 'webgpu' : t.device === 'wasm' ? 'wasm' : '',
     source: t.source === 'recording' ? 'recording' : 'file',
     summary: str(t.summary, 50000),
+    peaks: cleanPeaks(t.peaks),
     segments,
   };
 }
